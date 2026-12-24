@@ -1,0 +1,50 @@
+name: Khabay Express private-source CI
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: khabay-private-source-ci
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify private production source
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout private Khabay Express source
+        uses: actions/checkout@v4
+        with:
+          repository: Adnan032200/KhabayExpress-
+          ref: main
+          token: ${{ secrets.KHABAY_READ_TOKEN }}
+          path: private-source
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: private-source/src/package-lock.json
+
+      - name: Install dependencies
+        working-directory: private-source/src
+        run: npm install --no-audit --no-fund
+
+      - name: TypeScript validation
+        working-directory: private-source/src
+        run: npm run typecheck
+
+      - name: Security regression tests
+        working-directory: private-source/src
+        run: npm run test:security
+
+      - name: Production build
+        working-directory: private-source/src
+        run: npm run build
